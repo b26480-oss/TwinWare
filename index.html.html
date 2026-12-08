@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TwinWare 2.0 | Decision Intelligence</title>
+
+
+<style>
+/* VOICE work: an operations control screen for a warehouse manager
+   IDEA the painted floor plan of a real DC, safety-yellow lane lines on concrete
+   PICTURE live floor plan: docks, aisles, pack benches, tinted by load, orders flowing
+   COLOUR concrete ground, ink, safety yellow lead, alarm red for the bottleneck, green ok
+   TYPE Barlow Condensed for signage and big figures, Barlow for text
+   LAYOUT laptop: plan full width under title, KPI strip, then controls beside copilot; phone stacks plan, KPIs, controls */
+:root{color-scheme:light dark;--bg:light-dark(#e7e9e4,#15181b);--panel:light-dark(#ffffff,#1f2428);--ink:light-dark(#15181a,#eceee9);--mute:light-dark(#5b6268,#a3abb2);--line:light-dark(#c9cdc6,#343b41);--floor:light-dark(#d6d9d2,#262c31);--rack:light-dark(#7b848b,#5d676f);--yel:#f2c100;--red:#e0301e;--grn:#1f9d55;--amb:#f08a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.6vw,48px)/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.sub{color:var(--mute);margin:4px 0 0;max-width:62ch}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fig{position:relative;height:clamp(260px,40vw,430px);background:var(--floor);border-radius:12px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"Barlow Condensed",sans-serif;paint-order:stroke;stroke:var(--floor);stroke-width:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin:14px 0}
+.k{background:var(--panel);border-radius:10px;padding:10px 14px}
+.k b{display:block;font:700 clamp(28px,3.4vw,40px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.k span{color:var(--mute);font-size:14px}.k i{font-style:normal;font-size:14px;font-weight:600;white-space:nowrap}
+.up{color:var(--grn)}.dn{color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.panel .ctl{grid-template-columns:6.6em minmax(0,1fr) 3.4em}.panel .ctl label{font-size:15px}.panel .ctl .seg{grid-column:span 2}}
+.panel{background:var(--panel);border-radius:12px;padding:16px 18px}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;align-items:center;gap:6px 12px;margin:6px 0}
+.ctl label{font-weight:600}.ctl output{font:700 20px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--yel);background:transparent}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:40px;font-size:14px}
+.bars .r{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.bars .t{height:16px;background:var(--floor);border-radius:4px;overflow:hidden;position:relative}
+.bars .t div{height:100%;border-radius:4px}.bars .t em{position:absolute;left:85%;top:-3px;bottom:-3px;border-left:2px dashed var(--mute)}
+.bars .v{text-align:right;font-weight:600;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ans{background:var(--floor);border-radius:10px;padding:12px 14px;min-height:96px}
+.ans p{margin:0 0 6px}.ans small{color:var(--mute)}
+.feed{list-style:none;margin:0;padding:0;font-size:14px;max-height:180px;overflow:auto}
+.feed li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;white-space:nowrap}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+:root{--yel:#13b8a6;--bg:light-dark(#e8f0f1,#101b26);--panel:light-dark(#fff,#182938);--floor:light-dark(#dbe7e8,#223645)} .top{border-bottom:2px solid #13b8a6;padding-bottom:16px}.k{border-top:3px solid #13b8a6}.panel{border:1px solid var(--line)} .tag{font-size:12px;letter-spacing:1.4px;font-weight:700;color:var(--mute)} .extra{margin-top:14px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0} .primary{background:#087f76;color:white;border-color:#087f76} .chart{width:100%;height:180px} .scroll{overflow:auto} input[type=number],select{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:8px;border-radius:6px;width:100%} .note strong{color:var(--ink)}
+</style></head><body>
+<div class="band"><div class="wrap">
+ <div class="top">
+  <div><h1>TwinWare 2.0 · Chakan DC-02</h1>
+  <p class="sub">TRIDENT LOGISTICS / DECISION INTELLIGENCE LAB · 2.2 lakh sq ft. Synthetic outbound order simulation; no live enterprise connection. Test decisions before changing the floor.</p></div>
+  <div class="presets" role="group" aria-label="Scenario presets">
+   <button id="p-normal">Normal day</button><button id="p-peak">Diwali peak</button><button id="p-fix">Optimize current demand</button><button id="pin">Pin as baseline</button>
+  </div>
+ </div>
+ <div class="fig" id="fig"><svg id="plan" role="img" aria-label="Warehouse floor plan coloured by load"></svg></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid">
+  <div class="panel">
+   <h2>Levers</h2>
+   <div id="ctls"></div>
+   <div class="ctl"><label>Shifts</label><div class="seg" id="shifts"></div><span></span></div>
+   <div class="ctl"><label>Slotting</label><div class="seg" id="layout"></div><span></span></div>
+   <h2 style="margin-top:14px">Load by stage</h2>
+   <div class="bars" id="bars"></div>
+   <p class="note">Demand / nominal capacity; 85% is a planning buffer, not a queueing theorem.</p>
+  </div>
+  <div style="display:grid;gap:14px;align-content:start">
+   <div class="panel"><h2>Ask the twin</h2>
+    <div class="chips" id="chips"></div>
+    <div class="ans" id="ans" aria-live="polite"></div>
+    <p class="note">Deterministic decision assistant, not an LLM. All answers use the model.</p></div>
+   <div class="panel"><h2>Simulated enterprise events</h2><ul class="feed" id="feed"></ul></div>
+  </div>
+ </div>
+ <div class="grid extra"><section class="panel"><div class="tag">02 / FLOW SIMULATION</div><h2>Order flow & backlog</h2><svg id="flow" class="chart" viewBox="0 0 600 180" role="img" aria-label="Cumulative arrivals and dispatches"></svg><div id="flowtext" class="note"></div></section><section class="panel"><div class="tag">03 / ENTERPRISE SYSTEMS SANDBOX</div><h2>Mock integrations</h2><div class="actions"><button id="wms">WMS: +1,000 orders</button><button id="iot">IoT: dock outage</button><button id="erp">ERP: wage +10%</button><button id="crm">CRM: tighter SLA</button><button id="resetdata">Reset feeds</button></div><div id="sources" class="note"></div><p class="note">Events modify actual model inputs. No external API calls.</p></section></div>
+<div class="grid extra"><section class="panel"><div class="tag">04 / DECISION GOVERNANCE</div><h2>Plan approval</h2><div id="proposal" class="note">Optimize to generate a proposed plan.</div><div class="actions"><button id="approve" class="primary" disabled>Approve & mock WMS write-back</button><button id="rollback" disabled>Rollback</button><button id="export">Export audit CSV</button></div><ul id="audit" class="feed"></ul></section><section class="panel"><div class="tag">05 / ECONOMICS & CONSTRAINTS</div><h2>Scenario comparison</h2><div id="compare" class="scroll"></div><p class="note">Illustrative daily cost includes wages, AMR leases, fixed site cost, incremental station/dock charges and ABC setup allowance. No actual capex or ROI is inferred.</p></section></div>
+<details class="panel"><summary>Model assumptions in this demo</summary>
+  <table><tbody>
+  <tr><td>Order lines per order</td><td>3.2</td></tr>
+  <tr><td>Pick rate, current slotting / velocity (ABC) slotting</td><td>62 / 82 lines per picker-hour</td></tr>
+  <tr><td>Each AMR adds assumed picker productivity</td><td>+1.5%, capped at +50%</td></tr>
+  <tr><td>Pack station rate</td><td>60 orders per hour</td></tr>
+  <tr><td>Outbound dock rate</td><td>132 orders per hour</td></tr>
+  <tr><td>Productive hours per shift</td><td>7 of 8</td></tr>
+  <tr><td>Wage per person-shift / AMR lease per day / fixed site cost per day</td><td>₹850 / ₹1,600 / ₹1,20,000</td></tr>
+  <tr><td>Queue model</td><td>15-minute FIFO cohort flow; no steady-state queue formula</td></tr>
+  <tr><td>Additional illustrative daily costs</td><td>₹300 per station above 14; ₹800 per dock above 6; ₹2,000 ABC allowance</td></tr><tr><td>Search limits (assumed)</td><td>100 pickers, 30 stations, 12 docks, 20 AMRs; fixed selected shifts</td></tr><tr><td>Receiving</td><td>Independent inbound activity; outbound stock assumed available</td></tr><tr><td>Model limitations</td><td>Fluid cohorts, productive time only, no stochastic failures or calibrated physical constraints</td></tr></tbody></table></details>
+</div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-IN');
+const S={orders:9000,pickers:45,stations:14,docks:6,amr:0,shifts:2,layout:0};
+let base=null;
+const sliders=[['orders','Orders / day',4000,30000,500],['pickers','Pickers / shift',10,140,1],['stations','Pack stations',4,40,1],['docks','Outbound docks',2,16,1],['amr','AMRs (robots)',0,40,1]];
+$('ctls').innerHTML=sliders.map(([k,l,a,b,s])=>`<div class="ctl"><label for="s-${k}">${l}</label><input type="range" id="s-${k}" min="${a}" max="${b}" step="${s}"><output id="o-${k}"></output></div>`).join('');
+$('shifts').innerHTML=[1,2,3].map(n=>`<button data-s="${n}">${n}</button>`).join('');
+$('layout').innerHTML=['Current','Velocity ABC'].map((t,i)=>`<button data-l="${i}">${t}</button>`).join('');
+let wage=850, deadline=16, outage=0, pending=null, previous=null, audit=[];
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+function model(p){
+ const H=p.shifts*7,L=3.2,rate=(p.layout?82:62)*(1+Math.min(.5,.015*p.amr));
+ const cap={Receive:5*300*H,Pick:p.pickers*rate*H/L,Pack:p.stations*60*H,Dispatch:Math.max(1,p.docks-outage)*132*H};
+ const st=Object.fromEntries(Object.entries(cap).map(([k,v])=>[k,p.orders/v]));
+ const mx=['Pick','Pack','Dispatch'].reduce((a,b)=>st[a]>=st[b]?a:b),peak=st[mx];
+ // Outbound inventory assumed available. Receiving is independent and illustrative.
+ // 15-minute FIFO cohorts, arrivals in first 75% of productive horizon.
+ const steps=H*4, arrivalSteps=Math.floor(steps*.75), queues=[[],[],[]], keys=['Pick','Pack','Dispatch'];
+ let ship=0,on=0,cycle=0,arrived=0,history=[];
+ const transfer=(q,limit,t,next)=>{while(limit>1e-8&&q.length){let x=q[0],n=Math.min(x.n,limit);x.n-=n;limit-=n;if(next)next.push({n,a:x.a});else{ship+=n;cycle+=n*(t+1-x.a)/4;if((t+1-x.a)/4<=deadline)on+=n}if(x.n<1e-8)q.shift()}};
+ for(let t=0;t<steps;t++){
+ if(t<arrivalSteps){let n=Math.floor(p.orders*(t+1)/arrivalSteps)-Math.floor(p.orders*t/arrivalSteps);queues[0].push({n,a:t});arrived+=n}
+ // Downstream first: each stage requires at least one interval.
+ for(let j=2;j>=0;j--)transfer(queues[j],cap[keys[j]]/steps,t,j===2?null:queues[j+1]);
+ history.push({t:(t+1)/4,arrived,ship});}
+ ship=Math.min(p.orders,ship);on=Math.min(ship,on);
+ const cost=(p.pickers+p.stations+p.docks*2)*p.shifts*wage+p.amr*1600+120000+Math.max(0,p.stations-14)*300+Math.max(0,p.docks-6)*800+(p.layout?2000:0);
+ return{st,mx,ship,hrs:ship?cycle/ship:0,ot:on/p.orders,cost,cpo:ship?cost/ship:Infinity,peak,history,backlog:p.orders-ship,fulfillment:ship/p.orders};
+}
+const col=r=>r<.7?'var(--grn)':r<.85?'var(--yel)':r<1?'var(--amb)':'var(--red)';
+function kpis(m){
+ const d=(v,b,good,f)=>{if(!b)return'';const x=v-b;if(Math.abs(x)<1e-9)return'<i>no change</i>';const ok=good?x>0:x<0;return`<i class="${ok?'up':'dn'}">${x>0?'+':'−'}${f(Math.abs(x))} vs baseline</i>`};
+ const B=base;
+ $('kpis').innerHTML=[
+  [fmt(m.ship),'orders shipped / day',d(m.ship,B&&B.ship,1,fmt)],
+  [(m.ot*100).toFixed(1)+'%','within SLA & horizon',d(m.ot*100,B&&B.ot*100,1,v=>v.toFixed(1)+' pts')],
+  [m.hrs.toFixed(1)+' h','mean cycle · shipped',d(m.hrs,B&&B.hrs,0,v=>v.toFixed(1)+' h')],
+  ['₹'+m.cpo.toFixed(1),'cost per shipped order',d(m.cpo,B&&B.cpo,0,v=>'₹'+v.toFixed(1))],
+  [m.peak<.85?'None':m.mx,m.peak<.85?'bottleneck at this load':`bottleneck, ${Math.round(m.peak*100)}% load`,'']
+ ].map(([b,s,i])=>`<div class="k"><b>${b}</b><span>${s}</span> ${i}</div>`).join('');
+ $('bars').innerHTML=Object.entries(m.st).map(([k,r])=>`<div class="r"><span>${k}</span><div class="t"><div style="width:${Math.min(100,r*100)}%;background:${col(r)}"></div><em></em></div><span class="v">${Math.round(r*100)}%</span></div>`).join('');
+}
+const s=$('plan');let M=model(S),tokens=[];
+function draw(){
+ const W=s.clientWidth,H=s.clientHeight,narrow=W<520,pad=12;
+ const zx=[pad,W*.16,W*.64,W*.84,W-pad];
+ const zones=[['Receive',zx[0],zx[1]],['Pick',zx[1],zx[2]],['Pack',zx[2],zx[3]],['Dispatch',zx[3],zx[4]]];
+ let g='';
+ zones.forEach(([k,a,b])=>{const r=M.st[k];g+=`<rect x="${a+3}" y="${pad+22}" width="${b-a-6}" height="${H-pad*2-22}" rx="8" fill="${col(r)}" fill-opacity="${.12+Math.min(r,1.2)*.22}"/>`;
+  g+=`<text x="${(a+b)/2}" y="${pad+16}" text-anchor="middle" font-size="${narrow?13:16}" font-weight="700" fill="var(--ink)">${narrow?({Receive:'In',Pick:'Pick',Pack:'Pack',Dispatch:'Out'})[k]:k} ${Math.round(r*100)}%</text>`});
+ const doors=n=>{let o='';for(let i=0;i<n;i++){const y=pad+40+i*(H-pad*2-60)/Math.max(1,n-1)-9;o+=`<rect x="${W-pad-10}" y="${y}" width="8" height="18" rx="2" fill="var(--yel)"/>`}return o};
+ for(let i=0;i<5;i++)g+=`<rect x="${pad+2}" y="${pad+40+i*(H-pad*2-60)/4-9}" width="8" height="18" rx="2" fill="var(--rack)"/>`;
+ g+=doors(S.docks);
+ const rows=narrow?6:9,ax=zx[1]+14,aw=zx[2]-zx[1]-28,top=pad+44,bh=(H-top-pad-24)/rows;
+ for(let i=0;i<rows;i++){const y=top+i*bh;const cls=S.layout?(i<rows*.3?'A':i<rows*.65?'B':'C'):'ABC'[i%3];const sh=cls==='A'?.95:cls==='B'?.7:.45;
+  g+=`<rect x="${ax}" y="${y}" width="${aw}" height="${bh*.42}" rx="2" fill="var(--rack)" fill-opacity="${sh}"/>`;
+  if(!narrow&&i%2==0)g+=`<text x="${ax-4}" y="${y+bh*.4}" text-anchor="end" font-size="12" fill="var(--mute)">${cls}</text>`}
+ g+=`<line x1="${pad}" y1="${H-pad-8}" x2="${W-pad}" y2="${H-pad-8}" stroke="var(--yel)" stroke-width="3" stroke-dasharray="14 8"/>`;
+ const benches=Math.min(S.stations,narrow?10:20),bx=zx[2]+12,bw=zx[3]-zx[2]-24;
+ for(let i=0;i<benches;i++){const c=i%2,r=Math.floor(i/2),rr=Math.ceil(benches/2);g+=`<rect x="${bx+c*(bw/2)+2}" y="${top+r*(H-top-pad-30)/rr}" width="${bw/2-6}" height="${Math.max(6,(H-top-pad-30)/rr-6)}" rx="3" fill="var(--panel)" stroke="var(--rack)"/>`}
+ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const pk=Math.min(S.pickers,narrow?30:60);
+ for(let i=0;i<pk;i++){const y=top+Math.floor(rnd()*rows)*bh+bh*.66;g+=`<circle cx="${ax+rnd()*aw}" cy="${y}" r="4" fill="var(--ink)"/>`}
+ for(let i=0;i<S.amr;i++){const y=top+Math.floor(rnd()*rows)*bh+bh*.66;g+=`<rect x="${ax+rnd()*aw-4}" y="${y-4}" width="8" height="8" rx="1" fill="var(--yel)" stroke="var(--ink)"/>`}
+ if(M.peak>=.85){const z=zones.find(q=>q[0]===M.mx);g+=`<rect x="${z[1]+3}" y="${pad+22}" width="${z[2]-z[1]-6}" height="${H-pad*2-22}" rx="8" fill="none" stroke="var(--red)" stroke-width="3" stroke-dasharray="8 6"/>`}
+ g+='<g id="tok"></g>';
+ s.innerHTML=g;s._geo={W,H,pad};
+}
+const ro=new ResizeObserver(draw);ro.observe(s);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tick(){
+ const tk=document.getElementById('tok');if(tk&&s._geo){const{W,H,pad}=s._geo;
+  const want=Math.round(Math.min(40,M.ship/600));while(tokens.length<want)tokens.push({x:pad+12,y:pad+50+Math.random()*(H-pad*2-80)});tokens.length=Math.min(tokens.length,want);
+  const sp=W/(M.hrs*60);
+  tokens.forEach(t=>{t.x+=sp*(.6+Math.random()*.8);if(t.x>W-pad-14){t.x=pad+12;t.y=pad+50+Math.random()*(H-pad*2-80)}});
+  tk.innerHTML=tokens.map(t=>`<circle cx="${t.x}" cy="${t.y}" r="3.2" fill="var(--yel)" stroke="var(--ink)" stroke-width="1"/>`).join('')}
+ if(!still)requestAnimationFrame(tick);
+}
+function sync(){
+ sliders.forEach(([k])=>{$('s-'+k).value=S[k];$('o-'+k).textContent=fmt(S[k])});
+ document.querySelectorAll('#shifts button').forEach(b=>b.classList.toggle('on',+b.dataset.s===S.shifts));
+ document.querySelectorAll('#layout button').forEach(b=>b.classList.toggle('on',+b.dataset.l===S.layout));
+ M=model(S);kpis(M);draw();renderExtra();
+}
+sliders.forEach(([k])=>$('s-'+k).addEventListener('input',e=>{S[k]=+e.target.value;sync()}));
+$('shifts').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.shifts=+b.dataset.s;sync()}});
+$('layout').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.layout=+b.dataset.l;sync()}});
+const P={normal:{orders:9000,pickers:45,stations:14,docks:6,amr:0,shifts:2,layout:0},peak:{orders:16000,pickers:45,stations:14,docks:6,amr:0,shifts:2,layout:0}};
+function solve(o){let best=null,checked=0;
+ // Search bounded candidate grid, prefilter by necessary capacity and cost.
+ for(const shifts of [o.shifts])for(const layout of [0,1])for(let amr=0;amr<=20;amr+=5)for(let pickers=20;pickers<=100;pickers+=5)for(let stations=4;stations<=30;stations+=2)for(let docks=2;docks<=12;docks++){
+ const p={orders:o.orders,shifts,layout,amr,pickers,stations,docks};checked++;
+ const H=shifts*7, rate=(layout?82:62)*(1+Math.min(.5,.015*amr));
+ if(Math.min(pickers*rate*H/3.2,stations*60*H,Math.max(1,docks-outage)*132*H)<o.orders*.98)continue;
+ const c=(pickers+stations+docks*2)*shifts*wage+amr*1600+120000+Math.max(0,stations-14)*300+Math.max(0,docks-6)*800+(layout?2000:0);
+ if(best&&c>=best.m.cost)continue;const m=model(p);if(m.ot>=.98)best={p,m};}
+ return best?{...best,checked}:null;}
+function log(s){audit.unshift({time:new Date().toISOString(),s});$('audit').innerHTML=audit.map(x=>`<li><time>${x.time.slice(11,19)}</time><span>${x.s}</span></li>`).join('')}
+function propose(){const b=solve(S);pending=b?{...b,context:JSON.stringify([S.orders,S.shifts,wage,deadline,outage])}:null;$('approve').disabled=!b;$('proposal').textContent=b?`${b.checked.toLocaleString()} grid candidates; proposed ${b.p.pickers} pickers, ${b.p.stations} stations, ${b.p.docks} docks, ${b.p.amr} AMRs, ${b.p.layout?'ABC':'current'} slotting. SLA ${(b.m.ot*100).toFixed(1)}%; ${money(b.m.cost)}/day. Approval required.`:'No feasible plan within the selected shift and assumed resource limits.';log(b?'Optimization proposal generated':'No feasible candidate');renderExtra();return b;}
+$('p-normal').onclick=()=>{Object.assign(S,P.normal);sync()};$('p-peak').onclick=()=>{Object.assign(S,P.peak);sync()};$('p-fix').onclick=propose;
+$('pin').onclick=()=>{base={...model(S),orders:S.orders};$('pin').textContent='Baseline pinned';sync();log('Baseline pinned')};
+const Q=[['Can we handle today’s load?',()=>`<p>${fmt(M.ship)} of ${fmt(S.orders)} dispatched; ${fmt(M.backlog)} remain. ${(M.ot*100).toFixed(1)}% meet the synthetic deadline and horizon.</p>`],['Where is the bottleneck?',()=>`<p>${M.mx}: ${(M.peak*100).toFixed(1)}% demand / capacity. Receiving is independent of outbound fulfillment.</p>`],['Find lowest-cost feasible plan',()=>{const b=propose();return b?'<p>Proposal generated. Review the cost and SLA, then approve below.</p>':'<p>No feasible plan in the search grid. Try more shifts or relax the deadline.</p>'}],['What does ABC slotting change?',()=>{const a=model({...S,layout:0}),b=model({...S,layout:1});return `<p>Picking demand/capacity ${(a.st.Pick*100).toFixed(1)}% → ${(b.st.Pick*100).toFixed(1)}%. Cost per shipped order ₹${a.cpo.toFixed(2)} → ₹${b.cpo.toFixed(2)}.</p>`}]];
+function renderExtra(){
+ const h=M.history, x=t=>40+t/(S.shifts*7)*540,y=n=>150-n/S.orders*125;
+ $('flow').innerHTML=`<path d="M40 15 V150 H580" fill="none" stroke="currentColor" opacity=".4"/><polyline points="${h.map(z=>x(z.t)+','+y(z.arrived)).join(' ')}" fill="none" stroke="#d59a35" stroke-width="3"/><polyline points="${h.map(z=>x(z.t)+','+y(z.ship)).join(' ')}" fill="none" stroke="#13b8a6" stroke-width="3"/><text x="40" y="170" fill="currentColor" font-size="11">0 h</text><text x="540" y="170" fill="currentColor" font-size="11">${S.shifts*7} h</text><text x="42" y="12" fill="currentColor" font-size="11">${fmt(S.orders)} orders</text>`;
+ $('flowtext').textContent=`Amber: cumulative arrivals · Teal: dispatches. Backlog ${fmt(M.backlog)}. SLA ${deadline} productive hours from arrival; arrivals spread over first 75% of horizon.`;
+ $('sources').textContent=`WMS: ${fmt(S.orders)} orders · ERP: ${money(wage)}/person-shift · CRM: ${deadline}h deadline · IoT: ${outage} dock unavailable.`;
+ const rows=[['Demand',fmt(S.orders),base?fmt(base.orders):'—'],['Dispatched',fmt(M.ship),base?fmt(base.ship):'—'],['Fulfillment',(M.fulfillment*100).toFixed(1)+'%',base?(base.fulfillment*100).toFixed(1)+'%':'—'],['SLA',(M.ot*100).toFixed(1)+'%',base?(base.ot*100).toFixed(1)+'%':'—'],['Daily cost',money(M.cost),base?money(base.cost):'—'],['Cost / shipped','₹'+M.cpo.toFixed(2),base?'₹'+base.cpo.toFixed(2):'—']];$('compare').innerHTML='<table><tr><th>Metric</th><th>Current</th><th>Pinned</th></tr>'+rows.map(r=>'<tr>'+r.map(v=>`<td>${v}</td>`).join('')+'</tr>').join('')+'</table>'+(base&&base.orders!==S.orders?'<p class="note">Different demand: not a like-for-like cost comparison.</p>':'');
+}
+$('wms').onclick=()=>{S.orders=Math.min(30000,S.orders+1000);log('Mock WMS demand update');sync()};$('iot').onclick=()=>{outage=1;log('Mock IoT dock outage');sync()};$('erp').onclick=()=>{wage=935;log('Mock ERP wage update');sync()};$('crm').onclick=()=>{deadline=4;log('Mock CRM deadline update');sync()};$('resetdata').onclick=()=>{wage=850;deadline=16;outage=0;log('Mock feed assumptions reset');sync()};
+$('approve').onclick=()=>{if(!pending)return;if(pending.context!==JSON.stringify([S.orders,S.shifts,wage,deadline,outage])){log('Approval rejected: inputs changed; re-optimize');pending=null;$('approve').disabled=true;return}previous={...S};Object.assign(S,pending.p);pending=null;$('approve').disabled=true;$('rollback').disabled=false;$('proposal').textContent='Approved: mock WMS plan applied locally.';log('Manager approved; mock WMS write-back');sync()};$('rollback').onclick=()=>{if(previous){Object.assign(S,previous);previous=null;$('rollback').disabled=true;log('Plan rolled back');sync()}};
+$('export').onclick=()=>{const blob=new Blob(['timestamp,event\n'+audit.map(a=>a.time+',"'+a.s.replaceAll('"','""')+'"').join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='twinware-audit.csv';a.click();URL.revokeObjectURL(a.href)};
+$('chips').innerHTML=Q.map((q,i)=>`<button data-q="${i}">${q[0]}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('ans').innerHTML=`<p><b>${Q[b.dataset.q][0]}</b></p>`+Q[b.dataset.q][1]()});
+$('feed').innerHTML='<li><time>DEMO</time><span>Mock feeds ready. Use enterprise sandbox buttons to inject events.</span></li>';sync();log('Session initialized — synthetic data');$('ans').innerHTML='<p><b>Demo sequence</b></p><p>Choose Diwali peak, pin baseline, inspect bottleneck, optimize, then approve the proposed plan.</p>';
+tick();
+}
+</script></body></html>
